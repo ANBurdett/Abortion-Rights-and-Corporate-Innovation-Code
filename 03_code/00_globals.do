@@ -18,3 +18,6 @@ cap mkdir "${figures}"
 global newm    "${data}/interim"
 global flows   "${data}"   // Bernstein flows and filing dates (23 Nov 2026)
 global today : di %tdCYND daily("$S_DATE","DMY")
+
+
+** Hello Manos from Kitty 
