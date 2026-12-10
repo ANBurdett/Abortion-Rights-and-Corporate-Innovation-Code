@@ -1,0 +1,77 @@
+*******************************************************************************
+* t04_trap_main.do -- TABLE 4, TRAP laws and firm innovation. The main result.
+* Produces:  Table_04_trap_main.tex
+* Question:  do restrictions on abortion providers in the states where a firm's
+*            inventors live reduce the firm's patenting and the citations its
+*            patents receive?
+* Design:    matched stacked DiD (b01_trap_stack.do), Poisson PML, Firm x Cohort
+*            and Year x Cohort fixed effects, firm controls at g-1 x year,
+*            clustered by state.
+*            (1)-(2) binary treatment, (3)-(4) continuous dose. 4 regressions.
+* Input:     ${data}/trap_stack.dta
+* Was:       TRAP_v2.do models ip2, ic2, cp2, cc2 (file archived 27 Oct).
+* Manos 2026-10-27: firm controls only; state controls go to a robustness table.
+* Manos 2026-10-30: label column 4.6cm (as Table 7).
+* Manos 2026-10-30: all tables use FE instead of fixed effects in the row labels.
+*******************************************************************************
+version 17
+clear all
+set more off
+do "00_globals.do"
+eststo clear
+
+use "${data}/trap_stack.dta", clear
+global absF i.year#c.f_logta i.year#c.f_tobin_q i.year#c.f_roa i.year#c.f_cash_ta i.year#c.f_lev_ta i.year#c.f_capex_ta i.year#c.f_ppe_ta i.year#c.f_intan_ta i.year#c.f_unemp i.year#c.f_exit
+
+ppmlhdfe patents trap, absorb(permno#_cohort year#_cohort $absF) cluster(st)
+   estadd scalar r2p = e(r2_p)
+   eststo m1
+ppmlhdfe cites5yr trap, absorb(permno#_cohort year#_cohort $absF) cluster(st)
+   estadd scalar r2p = e(r2_p)
+   eststo m2
+ppmlhdfe patents dose, absorb(permno#_cohort year#_cohort $absF) cluster(st)
+   estadd scalar r2p = e(r2_p)
+   eststo m3
+ppmlhdfe cites5yr dose, absorb(permno#_cohort year#_cohort $absF) cluster(st)
+   estadd scalar r2p = e(r2_p)
+   eststo m4
+
+estadd local ctrl "\$\checkmark\$" : m1 m2 m3 m4
+estadd local fe1  "\$\checkmark\$" : m1 m2 m3 m4
+estadd local fe2  "\$\checkmark\$" : m1 m2 m3 m4
+
+*==================== OUTPUT ====================
+esttab m1 m2 m3 m4 using "${tables}/Table_04_trap_main.tex", replace ///
+   fragment nonumbers nomtitles collabels(none) ///
+   b(3) t(2) nogaps star(* 0.10 ** 0.05 *** 0.01) ///
+   rename(dose trap) keep(trap) ///
+   coeflabels(trap "TRAP $\times$ Post") ///
+   stats(ctrl fe1 fe2 N r2p, fmt(0 0 0 %9.0fc 3) ///
+      labels("Firm and state controls" "Firm $\times$ Cohort FE" ///
+             "Year $\times$ Cohort FE" "N" "Pseudo R$^2$")) ///
+   prehead("\def\sym#1{\ifmmode^{#1}\else\(^{#1}\)\fi}" ///
+      "\caption{TRAP laws and firm innovation}" "\label{tab:trapmain}" ///
+      "\def\cwA{4.6cm}\def\cwB{2.15cm}% column widths: label column, other columns" "\begin{threeparttable}" "\begin{tabular}{p{\cwA}*{4}{C{\cwB}}}" "\hline\hline" ///
+      "&\multicolumn{2}{c}{Binary treatment}&\multicolumn{2}{c}{Continuous treatment}\\" ///
+      "\cmidrule(lr){2-3}\cmidrule(lr){4-5}" ///
+      "&Patents&Citations&Patents&Citations\\" ///
+      "\cmidrule(lr){2-2}\cmidrule(lr){3-3}\cmidrule(lr){4-4}\cmidrule(lr){5-5}" ///
+      "&(1)&(2)&(3)&(4)\\") ///
+   prefoot("") ///
+   postfoot("\hline\hline" "\end{tabular}" "\begin{tablenotes}[flushleft]" "\footnotesize" ///
+      "\item[] \emph{Notes:} This table reports stacked" ///
+      "difference-in-differences estimates of the effect of TRAP laws on firm innovation." ///
+      "\textit{TRAP} $\times$ \textit{Post} equals one after adoption for firms with more" ///
+      "than 25\% of their inventors in the adopting states. In columns (3) and (4), \textit{TRAP} is the share" ///
+      "of the firm's inventors living in the adopting states over the three years before" ///
+      "adoption. The dependent variables are the number of patents filed and the number of" ///
+      "citations those patents receive within five years of the grant date, estimated by" ///
+      "Poisson pseudo-maximum likelihood. Treated firms are matched to control firms in" ///
+      "the same three-digit SIC industry, year and Census region. Control firms have less than" ///
+      "25\% of their inventors in states that adopt a TRAP law within five years of the adoption" ///
+      "year \citep{cengiz2019}. Firm controls and state controls (the unemployment rate and the" ///
+      "establishment exit rate of the firm's main inventor state) are measured in the year before" ///
+      "adoption and interacted with year. The estimation window is \$t-5\$ to" ///
+      "\$t+5\$. \textit{T}-statistics, reported in parentheses, are based on standard errors" ///
+      "clustered by state. Significance levels: \sym{*} \(p<0.10\), \sym{**} \(p<0.05\)," ///
+      "\sym{***} \(p<0.01\)." "\end{tablenotes}" "\end{threeparttable}")
