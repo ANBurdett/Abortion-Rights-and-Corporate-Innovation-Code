@@ -21,3 +21,4 @@ global today : di %tdCYND daily("$S_DATE","DMY")
 
 
 ** Hello Manos from Kitty 
+** Hellow Kitty from Manos
